@@ -1,0 +1,114 @@
+/* Horizont – Gestaltung. Alle Größen hängen an --u (= Bildhöhe / 1080), damit jede Bildschirmgröße gleich aussieht. */
+:root {
+  --u: 1px;
+  --accent: #8b9cff; --accent2: #5eead4; --warn: #fbbf24; --bad: #f87171; --ok: #34d399;
+  --t1: #f1f4ff; --t2: rgba(226, 232, 255, .72); --t3: rgba(206, 216, 255, .46);
+  --font: "Inter", "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --safe-left: 11%;                 /* Platz für die Desktop-Symbole */
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #05070f; color: var(--t1); font-family: var(--font); cursor: default; user-select: none; }
+canvas { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; display: block; }
+#ui { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 calc(var(--u) * 1px) calc(var(--u) * 14px) rgba(2, 5, 16, .55); }
+
+/* ── Kopf: Datum, Temperatur, Lage ───────────────────────────────────────── */
+#hero { position: absolute; left: var(--safe-left); top: calc(var(--u) * 64); }
+.kicker { font-size: calc(var(--u) * 13); font-weight: 600; letter-spacing: .26em; text-transform: uppercase; color: var(--t2); }
+.temp { font-size: calc(var(--u) * 172); line-height: .98; font-weight: 200; letter-spacing: -.045em; margin-left: calc(var(--u) * -6); }
+.temp sup { font-size: .36em; font-weight: 300; vertical-align: top; position: relative; top: .13em; margin-left: .04em; color: var(--t2); }
+.cond { font-size: calc(var(--u) * 24); font-weight: 300; margin-top: calc(var(--u) * 2); }
+.lage { font-size: calc(var(--u) * 15); color: var(--t2); margin-top: calc(var(--u) * 10); letter-spacing: .02em; max-width: calc(var(--u) * 360); line-height: 1.5; }
+.lage b { font-weight: 600; color: var(--t1); }
+.lage .warn { color: var(--warn); }
+
+/* Einzelheiten zum Jetzt (Wind, Luft, Sonne) neben der großen Temperatur: dort ist der Platz frei, die Termin-Beschriftungen des Tagesbogens erreichen ihn nicht */
+.temprow { display: flex; align-items: center; gap: calc(var(--u) * 30); }
+.detail { display: grid; grid-template-columns: auto 1fr; gap: calc(var(--u) * 5) calc(var(--u) * 14); font-size: calc(var(--u) * 13); padding-top: calc(var(--u) * 14); }
+.detail .k { font-size: calc(var(--u) * 10); font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--t3); padding-top: calc(var(--u) * 2); }
+.detail .v { color: var(--t2); white-space: nowrap; }
+
+/* ── 24-Stunden-Verlauf (oben in der Mitte, zwischen Temperatur und Tagesvorschau) ─────────────── */
+#hours { position: absolute; right: calc(var(--u) * 64); top: calc(var(--u) * 168); width: calc(var(--u) * 430); }          /* unter den Tageskarten, rechtsbündig mit ihnen */
+#hours .hh { display: flex; justify-content: space-between; align-items: baseline; font-size: calc(var(--u) * 10); font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--t3); margin-bottom: calc(var(--u) * 2); }
+#hours .hh span:last-child { letter-spacing: .03em; text-transform: none; font-size: calc(var(--u) * 12); font-weight: 400; color: var(--t2); }
+#hours svg { width: 100%; height: calc(var(--u) * 76); display: block; overflow: visible; }
+#hours text { font-family: var(--font); fill: var(--t3); }
+#hours .tv { font-size: 11px; fill: var(--t1); font-weight: 500; }
+#hours .tx { font-size: 9px; letter-spacing: .14em; font-weight: 600; }
+
+/* ── Vorschau der nächsten Tage ──────────────────────────────────────────── */
+#forecast { position: absolute; right: calc(var(--u) * 64); top: calc(var(--u) * 40); display: flex; gap: calc(var(--u) * 6); }
+.fday .fx { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 4); font-size: calc(var(--u) * 11); color: var(--t2); margin-top: calc(var(--u) * 5); white-space: nowrap; }
+.fday .fx b { font-weight: 600; color: var(--t1); }
+.fday .fx svg { width: calc(var(--u) * 11); height: calc(var(--u) * 11); margin: 0; display: inline-block; flex: none; }
+.fday { width: calc(var(--u) * 92); text-align: center; padding: calc(var(--u) * 10) 0 calc(var(--u) * 12); border-radius: calc(var(--u) * 16); background: rgba(8, 12, 30, .34); border: 1px solid rgba(255, 255, 255, .07); }   /* ohne backdrop-filter: der Weichzeichner über dem bewegten Himmel würde jedes Bild neu rechnen */
+.fday .dn { font-size: calc(var(--u) * 11); letter-spacing: .2em; font-weight: 600; text-transform: uppercase; color: var(--t3); }
+.fday svg { width: calc(var(--u) * 30); height: calc(var(--u) * 30); margin: calc(var(--u) * 4) 0 calc(var(--u) * 2); display: block; margin-left: auto; margin-right: auto; }
+.fday .hi { font-size: calc(var(--u) * 17); font-weight: 400; }
+.fday .lo { font-size: calc(var(--u) * 13); color: var(--t3); margin-left: calc(var(--u) * 4); }
+.fday.today { border-color: rgba(139, 156, 255, .35); background: rgba(40, 52, 120, .22); }
+
+/* ── Tagesbogen ──────────────────────────────────────────────────────────── */
+#arc { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#arc text { font-family: var(--font); fill: var(--t3); font-size: calc(var(--u) * 11); letter-spacing: .16em; font-weight: 600; }
+#arc .ev-time { fill: var(--t2); font-size: calc(var(--u) * 15); letter-spacing: .04em; font-weight: 600; }
+#arc .ev-title { fill: var(--t1); font-size: calc(var(--u) * 20); letter-spacing: 0; font-weight: 300; }
+#arc .ev-sub { fill: var(--t2); font-size: calc(var(--u) * 13); letter-spacing: .04em; font-weight: 400; }
+#arc .cap { fill: var(--t2); font-size: calc(var(--u) * 12); letter-spacing: .22em; }
+
+/* ── Instrumentenband ────────────────────────────────────────────────────── */
+/* Das Band füllt die Wasserfläche (zwischen Wasserlinie bei 80 % und Taskleiste unten): links bündig mit der Temperatur, rechts mit den Tagesvorschauen,
+   die Felder gleichmäßig dazwischen verteilt; alle Beschriftungen auf einer Linie, höhere Felder (KI) wachsen nach unten. */
+#band { position: absolute; left: var(--safe-left); right: calc(var(--u) * 64); top: 80.4%; bottom: 3.9%; display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: flex-start; gap: calc(var(--u) * 24); }
+.inst { flex: 0 0 auto; min-width: calc(var(--u) * 112); }
+.inst .lab { font-size: calc(var(--u) * 11); font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: var(--t3); }
+.inst .val { font-size: calc(var(--u) * 42); font-weight: 200; letter-spacing: -.02em; line-height: 1.05; margin-top: calc(var(--u) * 2); white-space: nowrap; }
+.inst .val small { font-size: .42em; font-weight: 400; color: var(--t2); margin-left: .12em; letter-spacing: 0; }
+.inst .sub { font-size: calc(var(--u) * 12); color: var(--t2); margin-top: calc(var(--u) * 2); white-space: nowrap; }
+.inst svg { display: block; width: calc(var(--u) * 112); height: calc(var(--u) * 26); margin-top: calc(var(--u) * 6); overflow: visible; }
+.inst.warn .val { color: var(--warn); } .inst.crit .val { color: var(--bad); }
+.inst.wide { min-width: calc(var(--u) * 190); } .inst.wide svg { width: calc(var(--u) * 190); }
+.inst.ai.wide { min-width: calc(var(--u) * 250); } .inst.ai.wide svg { width: calc(var(--u) * 250); height: calc(var(--u) * 22); margin-top: calc(var(--u) * 4); }
+.inst.ai .val { color: var(--accent2); }
+.inst.off .val { color: var(--t3); }
+
+/* ── Speicher: wohin der belegte Arbeitsspeicher geht (links unter dem Wetter, fließt mit dem Kopf mit) ───────── */
+#ram { margin-top: calc(var(--u) * 14); width: calc(var(--u) * 300); }
+#ram .rh { display: flex; justify-content: space-between; align-items: baseline; font-size: calc(var(--u) * 10); font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: var(--t3); margin-bottom: calc(var(--u) * 6); }
+#ram .rh span:last-child { letter-spacing: .03em; text-transform: none; font-size: calc(var(--u) * 13); font-weight: 400; color: var(--t1); }
+#ram .sb { display: flex; gap: calc(var(--u) * 2); height: calc(var(--u) * 6); margin-bottom: calc(var(--u) * 7); }                /* eine Leiste: alle Teile zusammen = belegter Speicher */
+#ram .sb i { display: block; min-width: calc(var(--u) * 3); border-radius: calc(var(--u) * 3); }
+#ram .sl { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 2) calc(var(--u) * 11); font-size: calc(var(--u) * 10.5); color: var(--t2); margin-bottom: calc(var(--u) * 6); }
+#ram .sl span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#ram .sl b { display: inline-block; width: calc(var(--u) * 6); height: calc(var(--u) * 6); border-radius: 50%; margin-right: calc(var(--u) * 5); vertical-align: calc(var(--u) * 1); }
+#ram .rows { border-top: 1px solid rgba(255, 255, 255, .08); padding-top: calc(var(--u) * 4); }
+#ram .r { display: grid; grid-template-columns: calc(var(--u) * 128) 1fr calc(var(--u) * 52); align-items: center; gap: 0 calc(var(--u) * 12); height: calc(var(--u) * 17); }
+#ram .nm { font-size: calc(var(--u) * 13); color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ram .nm small { font-size: calc(var(--u) * 10); color: var(--t3); margin-left: calc(var(--u) * 5); letter-spacing: .04em; }
+#ram .bar { height: calc(var(--u) * 3); border-radius: calc(var(--u) * 2); background: rgba(255, 255, 255, .09); position: relative; }
+#ram .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: calc(var(--u) * 2); background: linear-gradient(90deg, rgba(139, 156, 255, .55), #8b9cff); }
+#ram .v { text-align: right; font-size: calc(var(--u) * 13); color: var(--t2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#ram .first .nm, #ram .first .v { color: var(--t1); }
+#ram .first .bar i { box-shadow: 0 0 calc(var(--u) * 9) rgba(139, 156, 255, .45); }                  /* statisches Leuchten */
+#ram .more .nm, #ram .more .v { color: var(--t3); } #ram .more .bar { visibility: hidden; }                    /* der Rest hat keinen Balken: er sähe sonst größer aus als jedes einzelne Programm */
+
+/* ── KI-Aktivität (oben in der Mitte, nur wenn etwas läuft): welche Läufe arbeiten gerade und was sie tun ───────── */
+#llm { position: absolute; top: calc(var(--u) * 30); left: calc(var(--safe-left) + var(--u) * 380); right: calc(var(--u) * 592); display: flex; justify-content: center; }
+.lcard { width: 100%; max-width: calc(var(--u) * 470); padding: calc(var(--u) * 9) calc(var(--u) * 15) calc(var(--u) * 3); border-radius: calc(var(--u) * 16); background: rgba(8, 12, 30, .34); border: 1px solid rgba(94, 234, 212, .22); }
+.lh { display: flex; align-items: center; gap: calc(var(--u) * 8); font-size: calc(var(--u) * 10); font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: var(--accent2); margin-bottom: calc(var(--u) * 3); }
+.lh .dot { width: calc(var(--u) * 7); height: calc(var(--u) * 7); border-radius: 50%; background: var(--accent2); box-shadow: 0 0 calc(var(--u) * 9) rgba(94, 234, 212, .8); flex: none; }
+.lh.idle { color: var(--t3); } .lh.idle .dot { background: var(--t3); box-shadow: none; }
+.lh .lc { margin-left: auto; letter-spacing: .03em; text-transform: none; font-size: calc(var(--u) * 12); font-weight: 400; color: var(--t2); }
+.lr { display: grid; grid-template-columns: calc(var(--u) * 26) 1fr auto; align-items: center; gap: 0 calc(var(--u) * 12); padding: calc(var(--u) * 4) 0; border-top: 1px solid rgba(255, 255, 255, .06); }
+.lr .li { width: calc(var(--u) * 26); height: calc(var(--u) * 26); border-radius: 50%; border: 1px solid rgba(94, 234, 212, .5); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 calc(var(--u) * 10) rgba(94, 234, 212, .22); }
+.lr .li svg { width: calc(var(--u) * 15); height: calc(var(--u) * 15); fill: none; stroke: var(--accent2); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.lr .l1 { font-size: calc(var(--u) * 14); font-weight: 400; color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lr .l1 .md { font-size: calc(var(--u) * 11); font-weight: 400; color: var(--t3); margin-left: calc(var(--u) * 8); letter-spacing: .03em; }
+.lr .l2 { font-size: calc(var(--u) * 12); color: var(--t2); margin-top: calc(var(--u) * 1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lr .l2 em { font-style: normal; color: var(--accent2); letter-spacing: .04em; margin-right: calc(var(--u) * 6); }
+.lr .lt { text-align: right; font-size: calc(var(--u) * 17); font-weight: 300; color: var(--t1); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lr .lt small { display: block; font-size: calc(var(--u) * 10); font-weight: 400; color: var(--t3); letter-spacing: .06em; }
+.lr.done { opacity: .5; } .lr.done .li { border-color: rgba(206, 216, 255, .4); box-shadow: none; } .lr.done .li svg, .lr.done .l2 em { stroke: var(--t2); color: var(--t2); }
+.lr.err .li { border-color: rgba(248, 113, 113, .7); } .lr.err .li svg { stroke: var(--bad); } .lr.err .l2 em { color: var(--bad); }
+
+#status { position: absolute; right: calc(var(--u) * 22); bottom: calc(var(--u) * 8); font-size: calc(var(--u) * 10); letter-spacing: .2em; color: var(--t3); text-transform: uppercase; }

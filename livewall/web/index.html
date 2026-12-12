@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Horizont</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="sky"></canvas>
+<canvas id="skyline"></canvas>
+<div id="ui">
+  <header id="hero">
+    <div class="kicker" id="h-date"></div>
+    <div class="temprow">
+      <div class="temp"><span id="h-temp">–</span><sup>°</sup></div>
+      <div class="detail" id="h-detail"></div>
+    </div>
+    <div class="cond" id="h-cond"></div>
+    <div class="lage" id="h-lage"></div>
+    <div id="ram"></div>
+  </header>
+  <section id="llm"></section>
+  <section id="hours"></section>
+  <section id="forecast"></section>
+  <svg id="arc" xmlns="http://www.w3.org/2000/svg"></svg>
+  <section id="band"></section>
+  <div id="status"></div>
+</div>
+<script src="astro.js"></script>
+<script src="sky.js"></script>
+<script src="skyline.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

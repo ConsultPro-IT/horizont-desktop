@@ -1,0 +1,10 @@
+{
+  "weather": { "name": "Frankfurt am Main", "lat": 50.1109, "lon": 8.6821 },
+  "calendar": { "days": 14, "show_titles": true, "cache": true },
+  "ai_servers": [
+    { "name": "GPU-Server", "site": "Zuhause", "kind": "vllm", "url": "http://192.0.2.10:8000", "prometheus": "http://192.0.2.20:9090" },
+    { "name": "Sprachdienst", "site": "Zuhause", "kind": "health", "url": "http://192.0.2.30:8080/health", "label": "Sprachdienst läuft" },
+    { "name": "GPU-Server", "site": "Büro", "kind": "vllm", "url": "http://198.51.100.15:8000", "scope": "any" }
+  ],
+  "langfuse": { "enabled": true, "show_names": true, "scope": "lan" }
+}
