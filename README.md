@@ -20,9 +20,10 @@ Die Bilder in dieser Beschreibung sind mit Demodaten erzeugt (`?mock`), sie zeig
 | Arbeitsspeicher | wohin der belegte Speicher geht: Programme, Komprimiert, Grafik, Windows, Geteilt & Cache – die Teile ergeben genau die belegte Menge – und die fünf größten Programme |
 | CPU, Netz, Akku, Datenträger | Instrumentenband im „Wasser“ unter der Skyline |
 | Lokale KI-Server (vLLM) | Tokens/s live, Auslastung, Tempo, Anfragen der letzten 24 h, Speicher und Temperatur (aus Prometheus) |
+| Seltene Momente | **Sternschnuppen** in den Nächten der großen Schauer, **ISS-Überflüge** (Bahn, Spur, Hinweis ab 30 Minuten vorher), **Aufglühen der Fenster** bei Sonnenauf- und -untergang |
 | KI-Aktivität | Panel „KI arbeitet“: laufende Anfragen der KI-Server live, dazu Läufe aus **Langfuse** (nur Metadaten) |
 
-Mehr Bilder: [Regen am Abend](docs/horizont-regen-abend.jpg) · [Nacht](docs/horizont-nacht.jpg)
+Mehr Bilder: [Regen am Abend](docs/horizont-regen-abend.jpg) · [Nacht](docs/horizont-nacht.jpg) · [Sonnenuntergang mit Aufglühen](docs/horizont-sonnenuntergang.jpg) · [Sternschnuppen](docs/horizont-sternschnuppen.jpg) · [ISS-Überflug](docs/horizont-iss-ueberflug.jpg)
 
 ## Schnellstart
 
@@ -62,7 +63,7 @@ Die vollständige Beschreibung von Horizont – Technik, Datenschutz, Langfuse-A
 ## Datenschutz und Sicherheit in Kürze
 
 - Horizont **liest nur**: Outlook per COM, KI-Server und Prometheus per HTTP-GET, Langfuse nur über GET und nur Metadaten (nie Prompts oder Antworten).
-- Es gibt keinen eigenen Server und keine Telemetrie. Nach außen gehen nur die Wetterabfragen (Open-Meteo, DWD über Brightsky) mit den eingestellten Koordinaten.
+- Es gibt keinen eigenen Server und keine Telemetrie. Nach außen gehen nur die Wetterabfragen (Open-Meteo, DWD über Brightsky) mit den eingestellten Koordinaten und, alle 8 Stunden, der Abruf der öffentlichen ISS-Bahndaten von celestrak.org (anonym, ohne Ort; abschaltbar mit `"iss": {"enabled": false}`).
 - Zugangsdaten (Langfuse) werden mit der Windows-DPAPI verschlüsselt abgelegt und nur an die eingetragene Adresse gesendet; sie gehören nie in dieses Repository.
 - Termine liegen im Arbeitsspeicher; als einzige Ausnahme gibt es einen verschlüsselten Zwischenspeicher der zuletzt gelesenen Termine (abschaltbar).
 - Achtung bei Bildschirmfreigabe: Der Hintergrund zeigt Termintitel (`"calendar": {"show_titles": false}` blendet sie aus).
@@ -78,5 +79,6 @@ Die vollständige Beschreibung von Horizont – Technik, Datenschutz, Langfuse-A
 
 - Horizont steht unter der [MIT-Lizenz](LICENSE).
 - Wetterdaten: [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0); Warnungen: Deutscher Wetterdienst, abgerufen über [Brightsky](https://brightsky.dev/).
+- ISS-Bahndaten: [CelesTrak](https://celestrak.org/) (öffentliche Satellitendaten).
 - Eingesetzte Bibliotheken: PySide6 / Qt (LGPL), psutil (BSD), pywin32 (PSF).
 - Die Skyline ist eine eigene, stilisierte Zeichnung; „Frankfurt“ dient nur als Motiv.

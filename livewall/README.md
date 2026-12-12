@@ -11,6 +11,7 @@ dem aktuellen Wetter (Wolken, Regen, Schnee, Nebel, Gewitter), und die Daten des
 | KI-Server (vLLM, z. B. NVIDIA DGX Spark) | Instrumentenfeld: Tokens/s live, Auslastung (läuft/wartet, KV-Cache), Tempo je Anfrage und Zeit bis zum ersten Token, Anfragen und Tokens der letzten 24 h, Speicher und Temperatur (aus einem Prometheus, nur lesend); Dienste vom Typ `health` (z. B. ein Sprachdienst): nur Status und Version |
 | CPU, Speicher, Netz, Akku, Datenträger | Instrumentenband im „Wasser“ unter der Skyline |
 | Speicher | links unter dem Wetter: **wohin der belegte Arbeitsspeicher geht** (belegt = gesamt − verfügbar, wie „In Verwendung“ im Task-Manager). Eine Leiste mit den Teilen **Programme · Komprimiert · Grafik · Windows · Geteilt & Cache**, die zusammen genau die belegte Menge ergeben, darunter die fünf größten Programme (privater Arbeitssatz wie im Task-Manager, je Programm über alle Prozesse summiert, z. B. „Edge WebView × 39“) und eine Zeile „+ N weitere“ mit dem Rest der Programme |
+| Seltene Momente | **Sternschnuppen** in den Nächten der großen Schauer (Quadrantiden, Lyriden, Perseiden, Orioniden, Leoniden, Geminiden, Ursiden); **ISS-Überflüge**, die man wirklich sehen kann (Bahn als feine Linie, beim Überflug eine helle Spur mit Kopf, ab 30 Minuten vorher ein Hinweis); **Aufglühen der Fenster**, wenn die Sonne knapp über oder unter der Skyline steht |
 | KI-Aktivität (Langfuse) | oben in der Mitte, **nur wenn ein Lauf arbeitet** (danach kurz gedämpft als „fertig“): je Lauf Name, Modell, aktueller Schritt (Generierung, Werkzeug, Abruf, Agent …) mit Namen, Laufzeit, Schritte und Tokens |
 
 ## Starten und beenden
@@ -34,7 +35,27 @@ Eine `config.json` im Hauptordner (eine Ebene über `livewall/`, von Git ausgeno
 | `weather` | `name`, `lat`, `lon`: Ort für Sonnen-/Mondstand, Wetter und DWD-Warnungen (Standard Frankfurt am Main) |
 | `calendar` | `days` (Vorschau, Standard 14), `show_titles` (`false` blendet alle Titel aus), `cache` (`false` schaltet den verschlüsselten Zwischenspeicher ab) |
 | `ai_servers` | Liste der KI-Rechner (Standard leer): `name`, `site`, `kind` (`vllm`, `llamacpp`, `health`), `url`, optional `prometheus`, `scope` (`lan` oder `any`) – Einzelheiten in [../docs/systemlage-widget.md](../docs/systemlage-widget.md) |
+| `iss` | `enabled` (`false` schaltet die ISS-Überflüge samt Bahndaten-Abruf ab), `min_peak` (kleinste Höhe des höchsten Punktes, Standard 15°) |
 | `langfuse` | `enabled`, `show_names`, `scope` (`lan`/`any`), `window_s` (Abfragefenster, Standard 600 s), `grace_s` (Anzeigedauer fertiger Läufe, Standard 25 s) |
+
+## Seltene Momente
+
+Drei Dinge, die nur selten zu sehen sind und den Hintergrund lebendig machen, ohne Dauer-Animation (sie kosten im Alltag nichts):
+
+- **Sternschnuppen** (`web/events.js`, `showerNow()` in `web/astro.js`): In den Nächten der sieben großen Schauer erscheint gelegentlich ein heller Strich, der vom
+  Radianten wegweist und in 2,4 s ausblendet. Die Zahl folgt der Stundenrate des Schauers (ZHR) mit dem Abstand zum Höhepunkt, der Radianten-Höhe, dem Mond (Phase und
+  Höhe) und der Bewölkung; angezeigt wird gut ein Zehntel (Stadthimmel, Bildausschnitt): im Höhepunkt der Geminiden bei klarem Himmel etwa 6–13 je Stunde.
+  In Schauer-Nächten steht in der Mitte „STERNSCHNUPPEN · GEMINIDEN“ mit der Stundenrate. Alles ohne Netz, rein gerechnet.
+- **ISS-Überflug** (`iss.py`, `web/events.js`): Sichtbar heißt ISS über 10° Höhe, von der Sonne beschienen und der Beobachter im Dunkeln (Sonne unter −6°). Die Bahndaten (TLE)
+  lädt der Hintergrund alle 8 Stunden von `celestrak.org` (eine anonyme GET-Anfrage, ohne Ort oder Kennung; bei Fehlern wird die zuletzt gespeicherte Datei in
+  `%LOCALAPPDATA%\Horizont\iss.tle` weiterverwendet, bis zu 10 Tage). Gerechnet wird lokal mit einem kleinen Bahnmodell (Brouwer-Mittelwerte, J2-Drehung von Knoten und Perigäum, Luftwiderstand
+  als t²-Term). Gegen eine unabhängige SGP4-Quelle geprüft: Abweichung 2–11 km, höchstens 2 s über 36 Stunden. Ab 30 Minuten vor dem Überflug steht in der Mitte „ISS-ÜBERFLUG · 07:26“ mit Dauer, größter Höhe
+  und Richtung; die Bahn ist als gestrichelte Linie vorgezeichnet, während des Überflugs wandert ein heller Kopf mit Spur darüber. Ort = `weather` aus der `config.json`.
+  Abschalten (samt Abruf): `"iss": {"enabled": false}` in der `config.json`; `"iss": {"min_peak": 25}` zeigt nur höhere Überflüge (Standard 15°).
+- **Aufglühen der Fenster** (`skyline.js`): Steht die Sonne zwischen etwa 4° über und 2° unter dem Horizont (Sonnenauf- und -untergang, bei freiem Himmel), spiegeln sich in den
+  Scheiben der Türme nahe der Sonne goldene Lichtpunkte, dazwischen einzelne grelle Blitze, und die der Sonne zugewandte Kante leuchtet. Die Skyline wird dafür nur alle paar Minuten neu gezeichnet.
+
+Zum Gestalten: `?mock&iss=12` (Überflug in 12 Minuten), `&iss=0` (mittendrin), `&meteor=2` (Sternschnuppen sofort, 6 Striche), `&h=16.2` (Sonnenuntergang).
 
 ## Langfuse anbinden (KI-Aktivität)
 
@@ -66,6 +87,7 @@ Der Hintergrund übernimmt den Zugang binnen 30 Sekunden ohne Neustart. Löschen
 - `livewall.py` – Host: ein Qt-Quick-Fenster mit WebEngine (Chromium, `web/host.qml`) wird als Kind von `Progman` **direkt hinter die Symbolebene** gehängt
   (Windows 11 ab 24H2; die alte WorkerW-Struktur wird ebenfalls erkannt). Symbole, Taskleiste und Maus bleiben unberührt.
 - `state.py` – nutzt die Sammler aus `../sysmon_widget.py` (Wetter, Outlook, KI, System) und liefert einen JSON-Zustand.
+- `iss.py` – ISS-Überflüge; `web/events.js` – Sternschnuppen und Überflug in einer kleinen SVG-Ebene hinter der Skyline.
 - `langfuse.py` / `langfuse_verbinden.py` – Langfuse-Abfrage und Einrichtung; `RamTop` in `state.py` – Speicheraufteilung und Top 5 (alle 10 s, rund 20 ms).
 - `web/` – die Szene: `sky.js` (Fragment-Shader), `skyline.js` (Skyline + Spiegelung), `astro.js` (Sonne/Mond/Farben/Wetter), `app.js` (Informationsebene).
 - Voraussetzung: `pip install -r requirements.txt` (enthält das offizielle `PySide6-WebEngine`).
@@ -106,6 +128,6 @@ Der Browser läuft ohne Datenträger-Cache. Einzige gespeicherte Termindaten: di
 (nur für Ihr Windows-Konto lesbar) in `%LOCALAPPDATA%\Horizont\kalender.bin` – damit sie auch nach einem Neustart ohne laufendes Outlook mit dem
 Hinweis „Stand …“ angezeigt werden können. Private Termine werden ohne Titel gespeichert, bei `"show_titles": false` gar keine Titel; Daten älter als
 14 Tage werden verworfen. Abschalten (und Datei löschen): `"calendar": {"cache": false}` in `../config.json`; einmalig löschen:
-`Termine-Zwischenspeicher löschen.cmd`. Alles andere bleibt im Arbeitsspeicher. Im Entwicklungsserver ist `/state.json` nur über `127.0.0.1` mit passendem
+`Termine-Zwischenspeicher löschen.cmd`. Die ISS-Bahndaten (öffentliche Satellitendaten, nichts Persönliches) liegen unverschlüsselt in `%LOCALAPPDATA%\Horizont\iss.tle`. Alles andere bleibt im Arbeitsspeicher. Im Entwicklungsserver ist `/state.json` nur über `127.0.0.1` mit passendem
 Host-Kopf erreichbar. Titel privater Termine werden nie übertragen. Achtung bei Bildschirmfreigabe: der Hintergrund zeigt Termintitel
 (abschaltbar mit `"calendar": {"show_titles": false}` in `../config.json`).

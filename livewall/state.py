@@ -198,6 +198,8 @@ class Sources:
         self.ram = RamTop()                        # eigene, seltene Abfrage für die fünf größten Speicherverbraucher
         from langfuse import LangfuseWatch
         self.llm = LangfuseWatch(self.cfg.get("langfuse") or {})        # laufende KI-Läufe aus Langfuse (nur wenn eingerichtet: „Langfuse verbinden.cmd“)
+        from iss import IssWatch
+        self.iss = IssWatch(self.cfg.get("iss") or {}, self.cfg["weather"])      # sichtbare ISS-Überflüge am eingestellten Ort (Bahndaten von celestrak.org, Rechnung lokal)
         self.col = sw.Collector()
         self.ai = sw.AiCollector(self.cfg["ai_servers"])
         self.wx = WallWeather(self.cfg["weather"])
@@ -237,10 +239,10 @@ class Sources:
             except OSError: pass
 
     def start(self):
-        for t in (self.col, self.ai, self.wx, self.cal, self.extra, self.ram, self.llm): t.start()
+        for t in (self.col, self.ai, self.wx, self.cal, self.extra, self.ram, self.llm, self.iss): t.start()
 
     def stop(self):
-        for t in (self.col, self.ai, self.wx, self.cal, self.extra, self.ram, self.llm):
+        for t in (self.col, self.ai, self.wx, self.cal, self.extra, self.ram, self.llm, self.iss):
             try: t.stop()
             except Exception: pass
 
@@ -257,6 +259,7 @@ class Sources:
                                            "rx_hist", "tx_hist", "iface", "battery", "disks", "procs", "ready")},
             "boot": s.get("boot"),
             "ramtop": self.ram.top, "ramsplit": self.ram.split, "llm": self.llm.state,                       # llm ist None, solange Langfuse nicht eingerichtet ist
+            "iss": self.iss.state,                                                                            # nächste sichtbare ISS-Überflüge (None: keine Bahndaten oder abgeschaltet)
             "ai": [], "wx": None, "cal": None,
         }
         for i, srv in enumerate(self.ai.servers):

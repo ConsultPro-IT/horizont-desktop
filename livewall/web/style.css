@@ -50,11 +50,12 @@ canvas { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; display:
 
 /* ── Tagesbogen ──────────────────────────────────────────────────────────── */
 #arc { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-#arc text { font-family: var(--font); fill: var(--t3); font-size: calc(var(--u) * 11); letter-spacing: .16em; font-weight: 600; }
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+#arc text, #fx text { font-family: var(--font); fill: var(--t3); font-size: calc(var(--u) * 11); letter-spacing: .16em; font-weight: 600; }
 #arc .ev-time { fill: var(--t2); font-size: calc(var(--u) * 15); letter-spacing: .04em; font-weight: 600; }
 #arc .ev-title { fill: var(--t1); font-size: calc(var(--u) * 20); letter-spacing: 0; font-weight: 300; }
-#arc .ev-sub { fill: var(--t2); font-size: calc(var(--u) * 13); letter-spacing: .04em; font-weight: 400; }
-#arc .cap { fill: var(--t2); font-size: calc(var(--u) * 12); letter-spacing: .22em; }
+#arc .ev-sub, #fx .ev-sub { fill: var(--t2); font-size: calc(var(--u) * 13); letter-spacing: .04em; font-weight: 400; }
+#arc .cap, #fx .cap { fill: var(--t2); font-size: calc(var(--u) * 12); letter-spacing: .22em; }
 
 /* ── Instrumentenband ────────────────────────────────────────────────────── */
 /* Das Band füllt die Wasserfläche (zwischen Wasserlinie bei 80 % und Taskleiste unten): links bündig mit der Temperatur, rechts mit den Tagesvorschauen,

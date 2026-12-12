@@ -418,6 +418,7 @@ function update() {
   }
   Skyline.draw(Math.round(W * SDPR()), Math.round(Hh * SDPR()), sc, sc.night);
   renderHero(now, st, over); renderRam(st); renderLlm(st); renderArc(now, st, W, Hh, U); renderBand(now, st);
+  Events.update(now, st, loc, sc, W, Hh, U);
   const age = (Date.now() - LIVE.at) / 1000;
   const lfBad = st.llm && st.llm.ok === false && st.llm.bad_s > 90 ? `Langfuse: ${st.llm.msg || "nicht erreichbar"}` : "";          // erst nach anderthalb Minuten Störung, kurze Aussetzer (Netzwechsel) bleiben unsichtbar
   setText("status", [LIVE.at ? (age > 12 ? "Daten fehlen" : "") : (Q.has("mock") ? "Demo" : ""), lfBad].filter(Boolean).join(" · "));

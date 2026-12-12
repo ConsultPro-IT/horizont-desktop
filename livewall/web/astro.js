@@ -88,6 +88,23 @@ function wxCode(code, s) {
   else s.cover = 0.6;
 }
 
+/* Sternschnuppenschauer: Name, Höhepunkt (Monat, Tag), Breite des Höhepunkts in Tagen, Stundenrate bei idealem Himmel (ZHR), Radiant (Rektaszension °, Deklination °) */
+const SHOWERS = [["Quadrantiden", 1, 4, 0.7, 110, 230, 49], ["Lyriden", 4, 22.5, 1.5, 18, 271, 34], ["Perseiden", 8, 12.7, 2.5, 100, 48, 58], ["Orioniden", 10, 21.5, 3, 20, 95, 16],
+                 ["Leoniden", 11, 17.5, 1.2, 15, 152, 22], ["Geminiden", 12, 14, 2, 150, 112, 33], ["Ursiden", 12, 22.5, 1.5, 10, 217, 76]];
+function showerNow(ms, loc, sc) {                                             // der gerade stärkste Schauer: { name, zhr, act, alt, az, rate } mit rate = angezeigte Sternschnuppen pro Stunde (0 = keine)
+  const yr = new Date(ms).getFullYear(), d = days(ms); let best = null;
+  for (const [name, mo, dy, hw, zhr, ra, dec] of SHOWERS) {
+    let dd = 1e9; for (const y of [yr - 1, yr, yr + 1]) dd = Math.min(dd, Math.abs(ms - (Date.UTC(y, mo - 1, 1) + (dy - 1) * 86400000)) / 86400000);
+    const act = Math.exp(-((dd / hw) ** 2)); if (act < 0.05) continue;
+    const a = altaz(sidereal(d, RAD * -loc.lon) - ra * RAD, RAD * loc.lat, dec * RAD), alt = a.alt / RAD, az = (a.az / RAD + 180 + 360) % 360;
+    if (!best || zhr * act > best.zhr * best.act) best = { name, zhr, act, alt, az };
+  }
+  if (!best) return null;
+  const illum = 0.5 - 0.5 * Math.cos(2 * Math.PI * sc.phase), dark = smooth(0.5, 0.95, sc.night), moon = 1 - 0.65 * illum * smooth(0, 12, sc.moon.alt), sky = Math.pow(1 - sc.w.cover, 1.6);
+  best.rate = best.alt > 5 ? best.zhr * best.act * Math.sin(best.alt * RAD) * dark * moon * sky * 0.14 : 0;       // Stadthimmel und Bildausschnitt: gut ein Zehntel der Stundenrate wird gezeigt
+  return best;
+}
+
 /* Alles, was die Szene pro Moment braucht */
 function sceneAt(ms, loc, wx) {
   const sun = sunPos(ms, loc.lat, loc.lon), moon = moonPos(ms, loc.lat, loc.lon), phase = moonPhase(ms);
@@ -105,6 +122,7 @@ function sceneAt(ms, loc, wx) {
   const litT = mixv(lit, mixv(k.g, [1, 1, 1], .18), tw * (1 - 0.55 * w.cover));
   const dark = mixv(litT.map(v => v * 0.34), zen.map(v => v * 0.55), 0.35);
   const sunScr = toScreen(sun.az, sun.alt, HY), moonScr = toScreen(moon.az, moon.alt, HY);
-  return { sun, moon, phase, zen, hor, glow, lit: litT, dark, day, night, w, sunScr, moonScr,
+  const glint = (1 - smooth(1, 4, sun.alt)) * smooth(-2, -0.3, sun.alt) * Math.pow(1 - w.cover, 1.3);       // Sonne knapp über oder unter der Skyline: die Fenster glühen auf
+  return { sun, moon, phase, zen, hor, glow, lit: litT, dark, day, night, w, sunScr, moonScr, glint,
            sunVis: smooth(-2.5, 2.5, sun.alt) * (1 - 0.92 * w.cover), moonVis: smooth(-3, 3, moon.alt) * (1 - 0.88 * w.cover) * (1 - 0.75 * day) };
 }

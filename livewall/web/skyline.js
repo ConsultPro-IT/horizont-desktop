@@ -34,19 +34,22 @@ const Skyline = (() => {
   function poly(c, shape, cx, base, hw, hh) {
     c.beginPath(); shape.forEach(([x, y], i) => c[i ? "lineTo" : "moveTo"](cx + x * hw, base - y * hh)); c.closePath();
   }
-  function windows(c, rand, x0, x1, base, top, light, size) {
+  const hash = (a, b) => { let h = Math.imul(Math.round(a * 7.13) ^ 0x9E3779B1, 0x85EBCA6B) ^ Math.imul(Math.round(b * 5.31) ^ 0xC2B2AE35, 0x27D4EB2F); h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); h ^= h >>> 12; return (h >>> 0) / 4294967296; };   // Zufall ohne Zustand: die Fensterreihenfolge der übrigen Teile bleibt unberührt
+  function windows(c, rand, x0, x1, base, top, light, size, gl) {
     const gx = size * 1.9, gy = size * 2.4;
     for (let y = top + gy; y < base - gy * .4; y += gy) {
       const rowP = light * (rand() < .38 ? 1.7 : .35);                    // ganze Etagen sind hell oder dunkel (Büros), nicht jedes Fenster einzeln
       for (let x = x0 + gx * .5; x < x1; x += gx) {
         if (rand() < rowP) { c.fillStyle = rand() < .1 ? "rgba(190,225,255,.75)" : "rgba(255,206,128," + (0.30 + rand() * 0.50) + ")"; c.fillRect(x, y, size, size * 1.1); }
+        if (gl) { const w = gl.g * Math.exp(-(((x - gl.sx) / gl.sw) ** 2)); if (w > .04 && hash(x, y) < w * .7) { c.fillStyle = `rgba(255,${176 + (hash(y, x) * 55 | 0)},${84 + (hash(x, x + y) * 60 | 0)},${.40 + .55 * w})`; c.fillRect(x, y, size, size * 1.1);
+          if (hash(y + 3.7, x) < w * .11) { c.fillStyle = "rgba(255,238,180,.96)"; c.fillRect(x - size * .25, y - size * .15, size * 1.5, size * 1.5); } } }      // Spiegelung der tiefen Sonne in den Scheiben, dazwischen einzelne grelle Lichtblitze
       }
     }
   }
 
   function draw(W, H, pal, night) {
     const lights = Math.max(night, 0.10 + 0.14 * pal.w.cover);              // Büros sind tagsüber bei trübem Wetter nie ganz dunkel
-    const key = [W, H, Math.round(pal.sun.alt * 2), Math.round(pal.w.cover * 10), Math.round(lights * 20)].join();
+    const key = [W, H, Math.round(pal.sun.alt * 2), Math.round(pal.w.cover * 10), Math.round(lights * 20), Math.round(pal.glint * 12), pal.glint > 0.02 ? Math.round(pal.sunScr.x * 40) : 0].join();
     if (key === last) return; last = key;
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const hy = Math.round(H * (1 - HY)), S = H * 0.335 / 259;          // S = Pixel je Meter
@@ -55,6 +58,7 @@ const Skyline = (() => {
     const veryFar = mixv(pal.hor, pal.zen, .12), far = mixv(pal.hor, amb.map(v => v * .55), .5), mid = amb.map(v => v * .30 + .004), near = amb.map(v => v * .115 + .003);
     const x0 = W * .13, span = W - x0;                                      // Stadtbild beginnt rechts der Symbole; links nur niedrige Bauten
     const rand = rng(20261210);
+    const GL = pal.glint > 0.02 ? { g: pal.glint, sx: pal.sunScr.x * W, sw: W * .26 } : null;           // Aufglühen bei tiefer Sonne (Sonnenauf- und -untergang)
     // Füllung mit Dunst am Fuß (Wasserdampf) und etwas Himmelsspiegelung an der Spitze: gibt den Silhouetten Volumen
     const fill = (col, top, bot, a = 1, glass = .0) => { const g = c.createLinearGradient(0, top, 0, bot);
       g.addColorStop(0, css(mixv(col, pal.hor, glass), a)); g.addColorStop(.55, css(col, a)); g.addColorStop(1, css(mixv(col, haze, .55), a)); c.fillStyle = g; };
@@ -65,15 +69,17 @@ const Skyline = (() => {
     // Ebene 2: mittlere Bauten, einige hoch
     fill(mid, hy - 180 * S, hy, 1, .10);
     for (let x = -10; x < W; x += 12 + rand() * 26) { const w = 12 + rand() * 26, h = (30 + rand() * (x < x0 ? 40 : 125)) * S; c.fillRect(x, hy - h, w, h + 2);
-      if (h > 60 * S) { c.save(); c.beginPath(); c.rect(x, hy - h, w, h); c.clip(); windows(c, rand, x + 1, x + w, hy, hy - h, .22 * lights, Math.max(1.2, S * 2.0)); c.restore(); fill(mid, hy - 180 * S, hy, 1, .10); } }
+      if (h > 60 * S) { c.save(); c.beginPath(); c.rect(x, hy - h, w, h); c.clip(); windows(c, rand, x + 1, x + w, hy, hy - h, .22 * lights, Math.max(1.2, S * 2.0), GL); c.restore(); fill(mid, hy - 180 * S, hy, 1, .10); } }
     // Ebene 3: die bekannten Türme (schlanker, mit Spiegelung des Himmels an der Spitze)
     for (const [name, px, hm, wm, ant] of MARKS) {
       const cx = x0 + px * span, hw = wm * S * .42, hh = hm * S;
       fill(near, hy - hh, hy, 1, .20); poly(c, SHAPE[name], cx, hy, hw, hh); c.fill();
       if (ant) c.fillRect(cx + hw * .1, hy - hh * 1.07, Math.max(1, S * 1.2), hh * .08);
       if (name === "messeturm") c.fillRect(cx - S * .45, hy - hh * 1.03, Math.max(1, S * .9), hh * .06);
-      c.save(); poly(c, SHAPE[name], cx, hy, hw, hh); c.clip(); windows(c, rand, cx - hw, cx + hw, hy, hy - hh, (.30 + rand() * .25) * lights, Math.max(1.3, S * 1.7));
-      const rim = c.createLinearGradient(cx - hw, 0, cx + hw, 0); rim.addColorStop(0, "rgba(255,255,255,0)"); rim.addColorStop(.8, "rgba(255,255,255,0)"); rim.addColorStop(1, css(pal.glow.map(v => v + .1), .10 + .12 * (1 - lights)));
+      c.save(); poly(c, SHAPE[name], cx, hy, hw, hh); c.clip(); windows(c, rand, cx - hw, cx + hw, hy, hy - hh, (.30 + rand() * .25) * lights, Math.max(1.3, S * 1.7), GL);
+      const gw = GL ? GL.g * Math.exp(-(((cx - GL.sx) / (W * .34)) ** 2)) : 0, ra = .10 + .12 * (1 - lights) + .62 * gw, rim = c.createLinearGradient(cx - hw, 0, cx + hw, 0);
+      if (GL && gw > .05 && GL.sx < cx - hw * .2) { rim.addColorStop(0, css(pal.glow.map(v => v + .1), ra)); rim.addColorStop(.2, "rgba(255,255,255,0)"); rim.addColorStop(1, "rgba(255,255,255,0)"); }     // Sonne links vom Turm: die linke Kante leuchtet
+      else { rim.addColorStop(0, "rgba(255,255,255,0)"); rim.addColorStop(.8, "rgba(255,255,255,0)"); rim.addColorStop(1, css(pal.glow.map(v => v + .1), ra)); }
       c.fillStyle = rim; c.fillRect(cx - hw, hy - hh * 1.1, 2 * hw, hh * 1.2); c.restore();
     }
     // niedrige Randbebauung am Ufer, Mainkai
